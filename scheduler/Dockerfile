@@ -1,19 +1,19 @@
-ARG BASE_IMAGE="python:3.12-slim-bookworm@sha256:31a416db24bd8ade7dac5fd5999ba6c234d7fa79d4add8781e95f41b187f4c9a"
+ARG BASE_IMAGE="python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b"
 FROM ${BASE_IMAGE} AS compile-image
 
 # Installation of the pip packages
 WORKDIR /opt/scheduler
 COPY ["app/requirements.txt", "/opt/scheduler/requirements.txt"]
-RUN pip3 install -r /opt/scheduler/requirements.txt --user
+RUN pip3 install --no-cache-dir --upgrade pip setuptools && \
+    pip3 install -r /opt/scheduler/requirements.txt --user
 
 ### Runtime Image
 FROM ${BASE_IMAGE} AS runtime-image
 
-# Clean up && Installation of the apt packages
+# Installation of the apt packages
 RUN apt-get update --fix-missing && \
-    apt-get upgrade -y && \
     export DEBIAN_FRONTEND=noninteractive && \
-    apt-get install -y \
+    apt-get install -y --no-install-recommends \
         tzdata \
         default-mysql-client \
         procps \
@@ -21,7 +21,8 @@ RUN apt-get update --fix-missing && \
         cron \
         nginx && \
     apt-get autoremove -y && \
-    apt-get clean
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # copy compiled pip packages in runtime-image
 COPY --from=compile-image /root/.local /root/.local
@@ -40,13 +41,12 @@ COPY ["logrotate/", "/opt/scheduler/logrotate/"]
 RUN mkdir -p /opt/scheduler/logs
 RUN mkdir -p /opt/seatable/logs
 
-# Upgrade setuptools to fix vulnerabilities
-RUN pip3 install --upgrade setuptools && \
-    pip3 install --upgrade --user setuptools && \
+# Upgrade pip and setuptools to fix vulnerabilities
+RUN pip3 install --no-cache-dir --upgrade pip setuptools && \
     pip3 install -r /opt/scheduler/requirements.txt --user
 
 # Add Tini
-ENV TINI_VERSION v0.19.0
+ENV TINI_VERSION=v0.19.0
 ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /tini
 RUN chmod +x /tini
 ENTRYPOINT ["/tini", "--"]
