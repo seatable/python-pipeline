@@ -71,11 +71,11 @@ flowchart
 
 ## Scheduler
 
-A Scheduler for forwarding the requests to run scripts, and responsible for statistics related to the runnign scripts
+A Scheduler for scheduling and dispatching the runs of Python scripts, and responsible for statistics related to the running scripts
 
 ## Starter
 
-Python Starter is a uswgi/flask container that provides a api to accept request to run a python script, starts a runner docker container in which the script is executed in and posts the output of the script to the scheduler.
+Python Starter consumes script tasks from a Redis queue, starts a runner docker container in which the script is executed in and posts the output of the script to the scheduler.
 
 ## Runner
 
