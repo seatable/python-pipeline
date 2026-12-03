@@ -34,13 +34,23 @@ WORKDIR /settings
 COPY ./requirements.txt .
 
 # Upgrade pip and setuptools to fix vulnerabilities
+#
+# pdfmerge hard-pins pypdf==3.9.0 (vulnerable), which would conflict with the
+# patched pypdf==7.2.0 in requirements.txt and make a single `pip install -r`
+# fail with ResolutionImpossible. So install pdfmerge with --no-deps to bypass
+# that pin; pypdf itself is pinned to the patched version in requirements.txt.
+# attrbox (pdfmerge's CLI dependency) is installed separately with its own deps,
+# because --no-deps would otherwise skip its docopt/tomli dependencies too.
 RUN pip install --no-cache-dir --upgrade pip setuptools && \
+    pip install --no-cache-dir --no-deps --user pdfmerge==1.0.0 && \
+    pip install --no-cache-dir --user attrbox==0.1.5 && \
     pip install -r requirements.txt --no-cache-dir --user
 
 ## Runtime image
 FROM ${BASE_IMAGE} AS runtime-image
 
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends bash && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*

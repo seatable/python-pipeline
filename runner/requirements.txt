@@ -9,7 +9,7 @@ openai==3.57.0
 ldap3==2.9.1
 scipy==1.18.1
 pyjwt==2.15.1
-pdfmerge==1.0.0
+pypdf==7.2.0
 pillow-heif==1.8.1
 rapidfuzz==3.14.6       # enable fuzzy string matching
 markdown==3.11.3        # allow processing content of long-text columns

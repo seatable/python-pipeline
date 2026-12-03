@@ -25,6 +25,7 @@ FROM ${BASE_IMAGE} AS runtime-image
 
 RUN apt-get update --fix-missing && \
     export DEBIAN_FRONTEND=noninteractive && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends \
         tzdata \
         procps \
