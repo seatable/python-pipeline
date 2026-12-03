@@ -9,12 +9,12 @@ else
     echo "Goodbye"
 fi
 
-function cleanup() {
-    kill -s SIGTERM $!
+cleanup() {
+    kill -s TERM $!
     exit 0
 }
 
-trap cleanup SIGINT SIGTERM
+trap cleanup INT TERM
 
 while [ 1 ]; do
     sleep 60 &
