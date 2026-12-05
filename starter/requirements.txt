@@ -1,2 +1,2 @@
-requests==2.34.2
-redis==7.4.1
+requests==2.34.*
+redis==7.4.*

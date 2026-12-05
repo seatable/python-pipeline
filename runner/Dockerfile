@@ -42,8 +42,8 @@ COPY ./requirements.txt .
 # attrbox (pdfmerge's CLI dependency) is installed separately with its own deps,
 # because --no-deps would otherwise skip its docopt/tomli dependencies too.
 RUN pip install --no-cache-dir --upgrade pip setuptools && \
-    pip install --no-cache-dir --no-deps --user pdfmerge==1.0.0 && \
-    pip install --no-cache-dir --user attrbox==0.1.5 && \
+    pip install --no-cache-dir --no-deps --user pdfmerge==1.0.* && \
+    pip install --no-cache-dir --user attrbox==0.1.* && \
     pip install -r requirements.txt --no-cache-dir --user
 
 ## Runtime image
