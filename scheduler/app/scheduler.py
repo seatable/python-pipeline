@@ -129,7 +129,7 @@ class Scheduler:
                         "dtable_uuid": script_log_info["dtable_uuid"],
                         "env": {
                             "dtable_web_url": SEATABLE_SERVER_URL.rstrip("/"),
-                            "api_token": script_file_info["temp_api_token"],
+                            "api_token": script_file_info["pipeline_api_token"],
                         },
                         "context_data": script_log_info["context_data"],
                     }
