@@ -1,30 +1,31 @@
-ARG BASE_IMAGE="python:3.12.10-alpine@sha256:9c51ecce261773a684c8345b2d4673700055c513b4d54bc0719337d3e4ee552e"
+ARG BASE_IMAGE="python:3.12-slim-trixie"
 
 FROM ${BASE_IMAGE} AS compile-image
 
-RUN apk add --no-cache \
-        cargo \
-        freetype-dev \
-        fribidi-dev \
-        g++ \
-        gcc \
-        harfbuzz-dev \
-        jpeg-dev \
-        lcms2-dev \
+RUN apt-get update && \
+    export DEBIAN_FRONTEND=noninteractive && \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        libfreetype-dev \
+        libfribidi-dev \
+        libharfbuzz-dev \
+        libjpeg62-turbo-dev \
+        liblcms2-dev \
         libffi-dev \
         libimagequant-dev \
         libpng-dev \
         libwebp-dev \
-        libxcb-dev \
-        libxslt-dev \
-        musl-dev \
-        openjpeg-dev \
-        openssl-dev \
-        python3-dev \
+        libxcb1-dev \
+        libxslt1-dev \
+        libopenjp2-7-dev \
+        libssl-dev \
+        libtiff-dev \
         tcl-dev \
-        tiff-dev \
         tk-dev \
-        zlib-dev
+        zlib1g-dev \
+        python3-dev && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 VOLUME [ "/scripts" ]
 
@@ -32,18 +33,29 @@ WORKDIR /settings
 
 COPY ./requirements.txt .
 
-# Upgrade setuptools to fix vulnerabilities
-RUN pip install --upgrade setuptools && \
-    pip install --upgrade --user setuptools && \
+# Upgrade pip and setuptools to fix vulnerabilities
+#
+# pdfmerge hard-pins pypdf==3.9.0 (vulnerable), which would conflict with the
+# patched pypdf==7.2.0 in requirements.txt and make a single `pip install -r`
+# fail with ResolutionImpossible. So install pdfmerge with --no-deps to bypass
+# that pin; pypdf itself is pinned to the patched version in requirements.txt.
+# attrbox (pdfmerge's CLI dependency) is installed separately with its own deps,
+# because --no-deps would otherwise skip its docopt/tomli dependencies too.
+RUN pip install --no-cache-dir --upgrade pip setuptools && \
+    pip install --no-cache-dir --no-deps --user pdfmerge==1.0.* && \
+    pip install --no-cache-dir --user attrbox==0.1.* && \
     pip install -r requirements.txt --no-cache-dir --user
 
 ## Runtime image
 FROM ${BASE_IMAGE} AS runtime-image
 
-RUN apk add --no-cache bash \
-                       python3-dev
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends bash && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
-RUN adduser -D seatable
+RUN useradd -m -d /home/seatable -s /bin/sh seatable
 USER seatable
 WORKDIR /home/seatable
 

@@ -1,11 +1,13 @@
-ARG BASE_IMAGE="python:3.12-slim-bookworm@sha256:31a416db24bd8ade7dac5fd5999ba6c234d7fa79d4add8781e95f41b187f4c9a"
+ARG BASE_IMAGE="python:3.12-slim-trixie"
 FROM ${BASE_IMAGE} AS compile-image
 
-ARG DOCKER_VERSION="28.1.1"
+ARG DOCKER_VERSION="29.10.0"
 
 RUN apt-get update --fix-missing && \
-    apt-get upgrade -y && \
-    apt-get install -y gcc curl bzip2 unzip
+    export DEBIAN_FRONTEND=noninteractive && \
+    apt-get install -y --no-install-recommends gcc curl bzip2 unzip && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Get docker binary 
 ADD https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz /
@@ -14,24 +16,24 @@ RUN tar --extract --file docker-${DOCKER_VERSION}.tgz --directory /tmp/ --strip-
 WORKDIR /opt/seatable-python-starter
 COPY ["./requirements.txt", "/opt/seatable-python-starter/"]
 
-# Upgrade setuptools to fix vulnerabilities
-RUN pip install --upgrade setuptools && \
-    pip install --upgrade --user setuptools && \
+# Upgrade pip and setuptools to fix vulnerabilities
+RUN pip install --no-cache-dir --upgrade pip setuptools && \
     pip install -r /opt/seatable-python-starter/requirements.txt --user
 
 ### Runtime image
 FROM ${BASE_IMAGE} AS runtime-image
 
 RUN apt-get update --fix-missing && \
-    apt-get upgrade -y && \
     export DEBIAN_FRONTEND=noninteractive && \
-    apt-get install -y \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
         tzdata \
         procps \
         cron \
         logrotate && \
     apt-get autoremove -y && \
-    apt-get clean
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=compile-image /tmp/docker /usr/local/bin/docker
 RUN chmod +x /usr/local/bin/docker

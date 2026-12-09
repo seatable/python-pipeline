@@ -23,9 +23,6 @@ During a typical SeaTable Deployment the images are pulled from Docker Hub by Do
 
 - On any push python black and pylint will be run on the code remotely
 
-Images are being build and pushed to dockerhub automatically after a tag is pushed to the remote origin.
-Build from testing tags get the "testing-" prefix. Commit ids are used for additional tags.
-
 ### Please note that the version number from the tag is used to generate the version file in the root of each container image
 
 ```bash
@@ -49,7 +46,7 @@ git tag -d tag testing-runner-v*.*.* # delete the local tag
 ```mermaid
 flowchart
     subgraph Python_Script_Pipeline
-        Python_Scheduler --> Python_Starter
+        Python_Scheduler --> Redis --> Python_Starter
         Python_Scheduler <--> MariaDB
         Python_Runner
     end
@@ -62,7 +59,7 @@ flowchart
 
     note1["Docker Socket mounted via Volume
     priviliged to control the docker daemon
-    receives python script via uswgi/function.py"] -.- Python_Starter
+    consumes script tasks from a Redis queue"] -.- Python_Starter
 
     note2["Network exposed or mapped
     Manager / Receiver / Bridge
@@ -74,11 +71,11 @@ flowchart
 
 ## Scheduler
 
-A Scheduler for forwarding the requests to run scripts, and responsible for statistics related to the runnign scripts
+A Scheduler for scheduling and dispatching the runs of Python scripts, and responsible for statistics related to the running scripts
 
 ## Starter
 
-Python Starter is a uswgi/flask container that provides a api to accept request to run a python script, starts a runner docker container in which the script is executed in and posts the output of the script to the scheduler.
+Python Starter consumes script tasks from a Redis queue, starts a runner docker container in which the script is executed in and posts the output of the script to the scheduler.
 
 ## Runner
 
